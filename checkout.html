@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Checkout - SKYX</title>
+<style>
+:root {
+  --ink: #111;
+  --muted: #6b6b6b;
+  --line: #dedede;
+  --panel: #f5f5f5;
+  --accent: #2563eb;
+  --accent-dark: #1d4fc4;
+  --accent-tint: #f0f5ff;
+  --bad: #d92020;
+  --radius: 7px;
+  --pad: 21px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: #fff;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); }
+button { font: inherit; color: inherit; }
+h1, h2, h3, p { margin: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* this page is a preview until a payment provider is connected */
+.preview-strip {
+  background: #111; color: #fff; text-align: center;
+  font-size: 12.5px; line-height: 1.35; padding: 7px 14px;
+}
+
+/* ---------- layout ---------- */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); }
+.top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px var(--pad);
+}
+.store { display: block; line-height: 0; }
+.store img { display: block; height: 36px; width: auto; }
+.bag { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; color: var(--accent); }
+
+.sum-toggle {
+  display: flex; align-items: center; justify-content: space-between; width: 100%;
+  padding: 17px var(--pad); background: var(--panel);
+  border: solid var(--line); border-width: 1px 0; cursor: pointer; text-align: left;
+}
+.sum-toggle .st-l { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); font-size: 14px; }
+.sum-toggle svg { transition: transform .2s ease; }
+.sum-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.sum-toggle b { font-size: 19px; font-weight: 600; }
+
+.summary { background: var(--panel); border-bottom: 1px solid var(--line); display: none; }
+.summary.open { display: block; }
+.summary-in { padding: 21px var(--pad); }
+
+.main { padding: 26px var(--pad) 34px; min-width: 0; }
+
+@media (min-width: 1000px) {
+  .layout { grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr); min-height: calc(100vh - 32px); }
+  .top, .main { justify-self: end; width: 100%; max-width: 660px; padding-left: 38px; padding-right: 38px; }
+  .top { grid-column: 1; grid-row: 1; padding-top: 38px; padding-bottom: 0; }
+  .store img { height: 42px; }
+  .main { grid-column: 1; grid-row: 2; padding-top: 30px; padding-bottom: 46px; }
+  .sum-toggle { display: none; }
+  .summary { display: block; grid-column: 2; grid-row: 1 / span 2; border: 0; border-left: 1px solid var(--line); }
+  .summary-in { position: sticky; top: 0; max-width: 520px; padding: 38px; }
+}
+
+/* ---------- express checkout ---------- */
+.express-label { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+.express { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.xb {
+  height: 48px; border: 0; border-radius: var(--radius); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  transition: filter .15s ease;
+}
+.xb:hover { filter: brightness(.92); }
+.xb-shop { background: #5a31f4; color: #fff; }
+.xb-shop .w { font-size: 21px; font-weight: 800; letter-spacing: -.035em; }
+.xb-shop .p { background: #fff; color: #5a31f4; font-size: 14px; font-weight: 700; border-radius: 5px; padding: 1px 6px 2px; margin-left: 2px; }
+.xb-apple, .xb-google { background: #000; color: #fff; font-size: 20px; font-weight: 500; letter-spacing: -.01em; }
+.xb-paypal { background: #ffc439; font-size: 20px; font-weight: 800; font-style: italic; letter-spacing: -.02em; gap: 0; }
+.pp-a { color: #003087; } .pp-b { color: #0070e0; }
+.express-note { margin-top: 10px; font-size: 14px; color: var(--muted); text-align: center; }
+.express-note:empty { display: none; }
+@media (min-width: 620px) { .express { grid-template-columns: repeat(4, 1fr); } }
+
+.or { display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 14px; margin: 22px 0 6px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+/* ---------- form ---------- */
+.sec { margin-top: 26px; }
+.sec h2 { font-size: 21px; font-weight: 600; line-height: 1.25; margin-bottom: 14px; }
+.sec h3 { font-size: 17px; font-weight: 600; margin-bottom: 14px; }
+.sec .sub { color: var(--muted); font-size: 14px; margin: -8px 0 14px; }
+.rows { display: grid; gap: 14px; }
+.cols-2, .cols-3 { display: grid; gap: 14px; }
+@media (min-width: 620px) {
+  .cols-2 { grid-template-columns: 1fr 1fr; }
+  .cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+}
+.fi { position: relative; }
+.fi input, .fi select {
+  width: 100%; height: 50px; padding: 0 11px;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: #fff; color: var(--ink); font: inherit;
+  -webkit-appearance: none; appearance: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.fi select {
+  padding-right: 36px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.2l4 4 4-4' fill='none' stroke='%236b6b6b' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 13px center;
+}
+.fi label {
+  position: absolute; left: 12px; right: 12px; top: 13px;
+  color: var(--muted); pointer-events: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: top .12s ease, font-size .12s ease;
+}
+.fi input:not(:placeholder-shown), .fi input:-webkit-autofill, .fi select:valid { padding-top: 17px; }
+.fi input:not(:placeholder-shown) + label, .fi input:-webkit-autofill + label, .fi select:valid + label { top: 6px; font-size: 12px; }
+.fi input:focus, .fi select:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.fi.icon input { padding-right: 40px; }
+.fi.icon > svg { position: absolute; right: 13px; top: 16px; color: var(--muted); pointer-events: none; }
+.f.bad input, .f.bad select { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+.err { color: var(--bad); font-size: 13.5px; margin: 6px 2px 0; }
+.err:empty { display: none; }
+
+.check { display: flex; align-items: flex-start; gap: 11px; font-size: 14px; cursor: pointer; padding: 3px 0; }
+.check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); flex: none; cursor: pointer; }
+
+.ship-empty { background: var(--panel); border-radius: var(--radius); padding: 17px; color: var(--muted); font-size: 14px; }
+.ship-opt {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  background: var(--accent-tint); border: 1px solid var(--accent); border-radius: var(--radius);
+  padding: 17px; font-size: 14px;
+}
+.ship-opt b { font-weight: 600; }
+
+/* ---------- payment ---------- */
+.pay { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.pay-opt {
+  display: flex; align-items: center; gap: 11px; min-height: 56px; padding: 12px 17px;
+  font-size: 14px; cursor: pointer; background: #fff;
+}
+.pay-opt + .pay-body, .pay-body + .pay-opt { border-top: 1px solid var(--line); }
+.pay-opt input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; cursor: pointer; }
+.pay-opt:has(input:checked) { background: var(--accent-tint); box-shadow: inset 0 0 0 1px var(--accent); }
+.pay-opt:first-child:has(input:checked) { border-radius: var(--radius) var(--radius) 0 0; }
+.pay-opt .grow { flex: 1; }
+.pay-opt .pp { font-size: 17px; font-weight: 800; font-style: italic; letter-spacing: -.02em; }
+.brands { display: flex; gap: 4px; }
+.brand {
+  width: 38px; height: 24px; border: 1px solid var(--line); border-radius: 4px; background: #fff;
+  display: grid; place-items: center; font-size: 9px; font-weight: 800; line-height: 1; overflow: hidden;
+}
+.brand.visa { color: #1a1f71; font-style: italic; font-size: 11px; letter-spacing: -.02em; }
+.brand.amex { background: #1f72cd; border-color: #1f72cd; color: #fff; font-size: 8px; }
+.brand.disc { color: #111; font-size: 6.5px; letter-spacing: .02em; }
+.brand.disc i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #f47216; margin: 0 .5px; vertical-align: -1px; }
+.brand.mc i { width: 13px; height: 13px; border-radius: 50%; background: #eb001b; grid-area: 1 / 1; transform: translateX(-4px); }
+.brand.mc i + i { background: #f79e1b; transform: translateX(4px); opacity: .9; }
+@media (max-width: 380px) { .brand.disc { display: none; } }
+.pay-body { background: var(--panel); padding: 17px; }
+.pay-body[hidden] { display: none; }
+.pay-body p { font-size: 14px; color: #333; }
+#billing { margin-top: 16px; }
+#billing[hidden] { display: none; }
+
+.submit {
+  width: 100%; min-height: 58px; margin-top: 26px; padding: 14px 20px;
+  border: 0; border-radius: var(--radius); background: var(--accent); color: #fff;
+  font-size: 19px; font-weight: 600; cursor: pointer; transition: background .15s ease;
+}
+.submit:hover { background: var(--accent-dark); }
+.form-err { margin-top: 12px; color: var(--bad); font-size: 14px; }
+.form-err:empty { display: none; }
+
+.foot { margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.foot button { background: none; border: 0; padding: 4px 0; color: var(--accent); font-size: 14px; text-decoration: underline; cursor: pointer; }
+
+/* ---------- order summary ---------- */
+.line { display: flex; align-items: center; gap: 14px; }
+.thumb { position: relative; flex: none; width: 64px; height: 64px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.thumb img { width: 100%; height: 100%; object-fit: contain; border-radius: 7px; display: block; }
+.thumb span {
+  position: absolute; top: -9px; right: -9px; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 11px;
+  background: #666; color: #fff; font-size: 12px; font-weight: 600; line-height: 21px; text-align: center;
+}
+.line-t { flex: 1; min-width: 0; font-size: 14px; }
+.line-t b { display: block; font-weight: 500; }
+.line-t span { color: var(--muted); font-size: 13px; }
+.line-p { font-size: 14px; }
+.disc { display: grid; grid-template-columns: 1fr auto; gap: 12px; margin-top: 22px; }
+.disc .apply {
+  height: 50px; padding: 0 17px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: #e9e9e9; color: #6b6b6b; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.disc .apply.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.disc-err { grid-column: 1 / -1; margin: -4px 2px 0; }
+.totals { margin-top: 22px; display: grid; gap: 9px; font-size: 14px; }
+.totals div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.totals .muted { color: var(--muted); }
+.totals .grand { font-size: 19px; font-weight: 600; margin-top: 8px; }
+.totals .grand small { font-size: 12px; font-weight: 400; color: var(--muted); margin-right: 8px; }
+
+/* ---------- confirmation (preview) ---------- */
+#done[hidden] { display: none; }
+.done-head { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.done-head svg { flex: none; color: var(--accent); }
+.done-head p { color: var(--muted); font-size: 14px; }
+.done-head h1 { font-size: 22px; font-weight: 600; line-height: 1.25; outline: 0; }
+.card { border: 1px solid var(--line); border-radius: var(--radius); padding: 17px; margin-top: 14px; }
+.card h2 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+.card p { font-size: 14px; color: #333; }
+.details { display: grid; gap: 16px; }
+@media (min-width: 620px) { .details { grid-template-columns: 1fr 1fr; } }
+.details h3 { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+.details p { white-space: pre-line; }
+.back { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 22px; padding: 12px 22px; border-radius: var(--radius); background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; }
+
+dialog { border: 0; border-radius: 12px; padding: 0; width: min(92vw, 440px); box-shadow: 0 20px 60px rgba(0, 0, 0, .3); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dlg { padding: 22px; }
+.dlg h2 { font-size: 19px; font-weight: 600; margin-bottom: 8px; }
+.dlg p { font-size: 15px; color: #333; }
+.dlg button { margin-top: 18px; min-height: 46px; padding: 0 20px; border: 0; border-radius: var(--radius); background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+
+@media (min-width: 1000px) {
+  body { font-size: 14px; }
+  .fi label { top: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="preview-strip">Preview checkout · payments aren't connected yet, so no card is charged</div>
+
+<div class="layout">
+
+  <header class="top">
+    <a class="store" data-back href="index.html" aria-label="SKYX Platforms, back to the product page"><img src="img/skyx-logo.png" width="820" height="227" alt="SKYX Platforms"></a>
+    <a class="bag" data-back href="index.html" aria-label="Back to the product page">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 7h13.6l1 12.2H3.2L4.2 7z"/><path d="M7.6 9.6V6.2a3.4 3.4 0 016.8 0v3.4" stroke-linecap="round"/></svg>
+    </a>
+  </header>
+
+  <button class="sum-toggle" id="sumToggle" type="button" aria-expanded="false" aria-controls="summary">
+    <span class="st-l">Order summary
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.2l4 4 4-4"/></svg>
+    </span>
+    <b data-total>$429.99</b>
+  </button>
+
+  <aside class="summary" id="summary" aria-label="Order summary">
+    <div class="summary-in">
+      <div class="line">
+        <div class="thumb"><img id="thumb" src="" alt=""><span aria-hidden="true">1</span></div>
+        <div class="line-t"><b>SKYX Fan &amp; Turbo Heater</b><span data-finish>Matte Black</span><span class="sr">, quantity 1</span></div>
+        <div class="line-p" data-price>$429.99</div>
+      </div>
+
+      <form class="disc" id="discForm" novalidate>
+        <div class="f" id="f-discount">
+          <div class="fi"><input id="discount" name="discount" type="text" placeholder=" " autocomplete="off"><label for="discount">Discount code</label></div>
+        </div>
+        <button class="apply" id="discApply" type="submit">Apply</button>
+        <p class="err disc-err" id="discount-err" role="alert"></p>
+      </form>
+
+      <div class="totals">
+        <div><span>Subtotal</span><span data-price>$429.99</span></div>
+        <div><span>Shipping</span><span class="muted" id="sumShip">Enter shipping address</span></div>
+        <div class="grand"><span>Total</span><span><small>USD</small><span data-total>$429.99</span></span></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <form id="checkout" novalidate>
+
+      <p class="express-label">Express checkout</p>
+      <div class="express">
+        <button class="xb xb-shop" type="button" data-express="Shop Pay" aria-label="Shop Pay"><span class="w">shop</span><span class="p">Pay</span></button>
+        <button class="xb xb-apple" type="button" data-express="Apple Pay" aria-label="Apple Pay">
+          <svg width="18" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Pay
+        </button>
+        <button class="xb xb-google" type="button" data-express="Google Pay" aria-label="Google Pay">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>Pay
+        </button>
+        <button class="xb xb-paypal" type="button" data-express="PayPal" aria-label="PayPal"><span class="pp-a">Pay</span><span class="pp-b">Pal</span></button>
+      </div>
+      <p class="express-note" id="expressNote" role="status"></p>
+
+      <div class="or">OR</div>
+
+      <section class="sec" aria-labelledby="h-contact">
+        <h2 id="h-contact">Contact</h2>
+        <div class="rows">
+          <div class="f" id="f-email"><div class="fi"><input id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder=" "><label for="email">Email</label></div><p class="err" id="email-err"></p></div>
+          <label class="check"><input type="checkbox" name="news"><span>Email me with news and offers</span></label>
+        </div>
+      </section>
+
+      <section class="sec" aria-labelledby="h-delivery">
+        <h2 id="h-delivery">Delivery</h2>
+        <div class="rows">
+          <div class="f"><div class="fi"><select id="country" name="country" autocomplete="shipping country" required><option value="US" selected>United States</option></select><label for="country">Country/Region</label></div></div>
+          <div class="cols-2">
+            <div class="f" id="f-first"><div class="fi"><input id="first" name="first" type="text" autocomplete="shipping given-name" placeholder=" "><label for="first">First name</label></div><p class="err" id="first-err"></p></div>
+            <div class="f" id="f-last"><div class="fi"><input id="last" name="last" type="text" autocomplete="shipping family-name" placeholder=" "><label for="last">Last name</label></div><p class="err" id="last-err"></p></div>
+          </div>
+          <div class="f" id="f-address"><div class="fi"><input id="address" name="address" type="text" autocomplete="shipping address-line1" placeholder=" "><label for="address">Address</label></div><p class="err" id="address-err"></p></div>
+          <div class="f"><div class="fi"><input id="apt" name="apt" type="text" autocomplete="shipping address-line2" placeholder=" "><label for="apt">Apartment, suite, etc. (optional)</label></div></div>
+          <div class="cols-3">
+            <div class="f" id="f-city"><div class="fi"><input id="city" name="city" type="text" autocomplete="shipping address-level2" placeholder=" "><label for="city">City</label></div><p class="err" id="city-err"></p></div>
+            <div class="f" id="f-state"><div class="fi"><select id="state" name="state" autocomplete="shipping address-level1" required data-states><option value="" selected disabled hidden></option></select><label for="state">State</label></div><p class="err" id="state-err"></p></div>
+            <div class="f" id="f-zip"><div class="fi"><input id="zip" name="zip" type="text" inputmode="numeric" autocomplete="shipping postal-code" maxlength="10" placeholder=" "><label for="zip">ZIP code</label></div><p class="err" id="zip-err"></p></div>
+          </div>
+          <div class="f" id="f-phone"><div class="fi"><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="shipping tel" placeholder=" "><label for="phone">Phone (optional)</label></div><p class="err" id="phone-err"></p></div>
+        </div>
+      </section>
+
+      <section class="sec" aria-labelledby="h-ship">
+        <h3 id="h-ship">Shipping method</h3>
+        <div id="shipBox" aria-live="polite"><div class="ship-empty">Enter your shipping address to view available shipping methods.</div></div>
+      </section>
+
+      <section class="sec" aria-labelledby="h-pay">
+        <h2 id="h-pay">Payment</h2>
+        <p class="sub">All transactions are secure and encrypted.</p>
+        <div class="pay">
+          <label class="pay-opt">
+            <input type="radio" name="pm" value="card" checked>
+            <span class="grow">Credit card</span>
+            <span class="brands" aria-hidden="true">
+              <span class="brand visa">VISA</span>
+              <span class="brand mc"><i></i><i></i></span>
+              <span class="brand amex">AMEX</span>
+              <span class="brand disc"><span>DISC<i></i>VER</span></span>
+            </span>
+          </label>
+          <div class="pay-body" id="pm-card">
+            <div class="rows">
+              <div class="f" id="f-cardNumber"><div class="fi icon"><input id="cardNumber" name="cardNumber" type="text" inputmode="numeric" autocomplete="off" maxlength="23" placeholder=" "><label for="cardNumber">Card number</label>
+                <svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="7.5" width="12" height="8.5" rx="2"/><path d="M4.8 7.5V5.2a3.2 3.2 0 016.4 0v2.3"/></svg></div><p class="err" id="cardNumber-err"></p></div>
+              <div class="cols-2">
+                <div class="f" id="f-cardExp"><div class="fi"><input id="cardExp" name="cardExp" type="text" inputmode="numeric" autocomplete="off" maxlength="7" placeholder=" "><label for="cardExp">Expiration date (MM / YY)</label></div><p class="err" id="cardExp-err"></p></div>
+                <div class="f" id="f-cardCvv"><div class="fi"><input id="cardCvv" name="cardCvv" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder=" "><label for="cardCvv">Security code</label></div><p class="err" id="cardCvv-err"></p></div>
+              </div>
+              <div class="f" id="f-cardName"><div class="fi"><input id="cardName" name="cardName" type="text" autocomplete="off" placeholder=" "><label for="cardName">Name on card</label></div><p class="err" id="cardName-err"></p></div>
+              <label class="check"><input type="checkbox" id="sameBilling" checked><span>Use shipping address as billing address</span></label>
+            </div>
+
+            <div id="billing" hidden>
+              <h3>Billing address</h3>
+              <div class="rows">
+                <div class="f"><div class="fi"><select id="bCountry" name="bCountry" autocomplete="billing country" required><option value="US" selected>United States</option></select><label for="bCountry">Country/Region</label></div></div>
+                <div class="cols-2">
+                  <div class="f" id="f-bFirst"><div class="fi"><input id="bFirst" name="bFirst" type="text" autocomplete="billing given-name" placeholder=" "><label for="bFirst">First name</label></div><p class="err" id="bFirst-err"></p></div>
+                  <div class="f" id="f-bLast"><div class="fi"><input id="bLast" name="bLast" type="text" autocomplete="billing family-name" placeholder=" "><label for="bLast">Last name</label></div><p class="err" id="bLast-err"></p></div>
+                </div>
+                <div class="f" id="f-bAddress"><div class="fi"><input id="bAddress" name="bAddress" type="text" autocomplete="billing address-line1" placeholder=" "><label for="bAddress">Address</label></div><p class="err" id="bAddress-err"></p></div>
+                <div class="f"><div class="fi"><input id="bApt" name="bApt" type="text" autocomplete="billing address-line2" placeholder=" "><label for="bApt">Apartment, suite, etc. (optional)</label></div></div>
+                <div class="cols-3">
+                  <div class="f" id="f-bCity"><div class="fi"><input id="bCity" name="bCity" type="text" autocomplete="billing address-level2" placeholder=" "><label for="bCity">City</label></div><p class="err" id="bCity-err"></p></div>
+                  <div class="f" id="f-bState"><div class="fi"><select id="bState" name="bState" autocomplete="billing address-level1" required data-states><option value="" selected disabled hidden></option></select><label for="bState">State</label></div><p class="err" id="bState-err"></p></div>
+                  <div class="f" id="f-bZip"><div class="fi"><input id="bZip" name="bZip" type="text" inputmode="numeric" autocomplete="billing postal-code" maxlength="10" placeholder=" "><label for="bZip">ZIP code</label></div><p class="err" id="bZip-err"></p></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <label class="pay-opt">
+            <input type="radio" name="pm" value="paypal">
+            <span class="grow pp"><span class="pp-a">Pay</span><span class="pp-b">Pal</span></span>
+          </label>
+          <div class="pay-body" id="pm-paypal" hidden>
+            <p>After clicking “Pay with PayPal”, you will be redirected to PayPal to complete your purchase securely.</p>
+          </div>
+        </div>
+      </section>
+
+      <button class="submit" id="submit" type="submit">Pay now</button>
+      <p class="form-err" id="formErr" role="alert"></p>
+    </form>
+
+    <section id="done" hidden aria-live="polite">
+      <div class="done-head">
+        <svg width="50" height="50" viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="25" cy="25" r="23"/><path d="M15 26l7 7 13-15" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><p>Preview complete</p><h1 id="doneTitle" tabindex="-1">Thank you!</h1></div>
+      </div>
+      <div class="card">
+        <h2>No order was placed</h2>
+        <p>This checkout is a preview. Payments aren't connected yet, so nothing was charged and nothing will ship.</p>
+      </div>
+      <div class="card">
+        <h2>Order details</h2>
+        <div class="details">
+          <div><h3>Contact information</h3><p id="dContact"></p></div>
+          <div><h3>Payment method</h3><p id="dPay"></p></div>
+          <div><h3>Shipping address</h3><p id="dShip"></p></div>
+          <div><h3>Billing address</h3><p id="dBill"></p></div>
+          <div><h3>Shipping method</h3><p>Free delivery</p></div>
+        </div>
+      </div>
+      <a class="back" data-back href="index.html">Back to the product</a>
+    </section>
+
+    <footer class="foot">
+      <button type="button" data-policy="refund">Refund policy</button>
+      <button type="button" data-policy="shipping">Shipping</button>
+    </footer>
+  </main>
+</div>
+
+<dialog id="policy" aria-labelledby="policyTitle">
+  <div class="dlg">
+    <h2 id="policyTitle"></h2>
+    <p id="policyBody"></p>
+    <button type="button" id="policyClose">Close</button>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  var IMG = 'https://imgprd.1stoplighting.com/images/skyx/products/2250';
+  var FINISHES = {
+    MB: { name: 'Matte Black',      main: 'bk', price: 429.99 },
+    MW: { name: 'Matte White',      main: 'mw', price: 429.99 },
+    BN: { name: 'Brushed Nickel',   main: 'bn', price: 449.99 },
+    BR: { name: 'Bronze',           main: 'br', price: 449.99 },
+    CB: { name: 'Champagne Bronze', main: 'cb', price: 449.99 }
+  };
+  var POLICIES = {
+    refund:   ['Refund policy', 'Send it back within 30 days. A return shipping fee applies. It also carries a 1-year warranty.'],
+    shipping: ['Shipping', 'Delivery is free.']
+  };
+  var STATES = 'Alabama,Alaska,Arizona,Arkansas,California,Colorado,Connecticut,Delaware,District of Columbia,Florida,Georgia,Hawaii,Idaho,Illinois,Indiana,Iowa,Kansas,Kentucky,Louisiana,Maine,Maryland,Massachusetts,Michigan,Minnesota,Mississippi,Missouri,Montana,Nebraska,Nevada,New Hampshire,New Jersey,New Mexico,New York,North Carolina,North Dakota,Ohio,Oklahoma,Oregon,Pennsylvania,Rhode Island,South Carolina,South Dakota,Tennessee,Texas,Utah,Vermont,Virginia,Washington,West Virginia,Wisconsin,Wyoming'.split(',');
+
+  var $ = function (id) { return document.getElementById(id); };
+  var all = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+  var money = function (n) { return '$' + n.toFixed(2); };
+  var val = function (id) { return $(id).value.trim(); };
+
+  /* ---- the finish picked on the product page ---- */
+  var id = (new URLSearchParams(location.search).get('finish') || 'MB').toUpperCase();
+  if (!FINISHES[id]) id = 'MB';
+  var f = FINISHES[id];
+
+  all('[data-finish]').forEach(function (el) { el.textContent = f.name; });
+  all('[data-price]').forEach(function (el) { el.textContent = money(f.price); });
+  all('[data-total]').forEach(function (el) { el.textContent = money(f.price); });
+  all('[data-back]').forEach(function (el) { el.href = 'index.html?finish=' + id; });
+  $('thumb').src = IMG + f.main + '_main_1_2k.jpg';
+  $('thumb').alt = 'SKYX Fan & Turbo Heater in ' + f.name;
+
+  all('select[data-states]').forEach(function (sel) {
+    STATES.forEach(function (s) { var o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o); });
+  });
+
+  /* ---- order summary toggle (phones) ---- */
+  $('sumToggle').addEventListener('click', function () {
+    var open = $('summary').classList.toggle('open');
+    this.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+
+  /* ---- validation ---- */
+  var req = function (msg) { return function (v) { return v ? '' : msg; }; };
+  var zipRule = function (v) { return !v ? 'Enter a ZIP code' : /^\d{5}(-\d{4})?$/.test(v) ? '' : 'Enter a valid ZIP code'; };
+  var digits = function (v) { return v.replace(/\D/g, ''); };
+  var luhn = function (n) {
+    var sum = 0, alt = false;
+    for (var i = n.length - 1; i >= 0; i--) {
+      var d = +n[i];
+      if (alt) { d *= 2; if (d > 9) d -= 9; }
+      sum += d; alt = !alt;
+    }
+    return sum % 10 === 0;
+  };
+  var RULES = {
+    email: function (v) { return !v ? 'Enter an email' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Enter a valid email'; },
+    first: req('Enter a first name'),
+    last: req('Enter a last name'),
+    address: req('Enter an address'),
+    city: req('Enter a city'),
+    state: req('Select a state'),
+    zip: zipRule,
+    phone: function (v) { return !v || digits(v).length >= 10 ? '' : 'Enter a valid phone number'; },
+    cardNumber: function (v) {
+      var n = digits(v);
+      return !n ? 'Enter a card number' : n.length >= 13 && n.length <= 19 && luhn(n) ? '' : 'Enter a valid card number';
+    },
+    cardExp: function (v) {
+      var m = /^(\d{2})\s*\/\s*(\d{2})$/.exec(v);
+      if (!m || +m[1] < 1 || +m[1] > 12) return 'Enter a valid expiration date';
+      var now = new Date();
+      var end = new Date(2000 + +m[2], +m[1], 1);
+      return end > now ? '' : 'Enter a valid expiration date';
+    },
+    cardCvv: function (v) { return /^\d{3,4}$/.test(v) ? '' : 'Enter the CVV or security code on your card'; },
+    cardName: req('Enter your name exactly as it’s written on your card'),
+    bFirst: req('Enter a first name'),
+    bLast: req('Enter a last name'),
+    bAddress: req('Enter an address'),
+    bCity: req('Enter a city'),
+    bState: req('Select a state'),
+    bZip: zipRule
+  };
+  var BASE = ['email', 'first', 'last', 'address', 'city', 'state', 'zip', 'phone'];
+  var CARD = ['cardNumber', 'cardExp', 'cardCvv', 'cardName'];
+  var BILL = ['bFirst', 'bLast', 'bAddress', 'bCity', 'bState', 'bZip'];
+
+  var method = function () { return document.querySelector('input[name="pm"]:checked').value; };
+  var billingDiffers = function () { return method() === 'card' && !$('sameBilling').checked; };
+  var active = function () {
+    var ids = BASE.slice();
+    if (method() === 'card') ids = ids.concat(CARD);
+    if (billingDiffers()) ids = ids.concat(BILL);
+    return ids;
+  };
+
+  function check(fid, quiet) {
+    var msg = RULES[fid](val(fid));
+    if (quiet && msg) return msg;
+    $('f-' + fid).classList.toggle('bad', !!msg);
+    $(fid + '-err').textContent = msg;
+    if (msg) { $(fid).setAttribute('aria-invalid', 'true'); $(fid).setAttribute('aria-describedby', fid + '-err'); }
+    else { $(fid).removeAttribute('aria-invalid'); $(fid).removeAttribute('aria-describedby'); }
+    if (!document.querySelector('#checkout .f.bad')) $('formErr').textContent = '';
+    return msg;
+  }
+
+  Object.keys(RULES).forEach(function (fid) {
+    var el = $(fid);
+    el.addEventListener('blur', function () { if (val(fid) || $('f-' + fid).classList.contains('bad')) check(fid); });
+    el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', function () {
+      if ($('f-' + fid).classList.contains('bad') && !RULES[fid](val(fid))) check(fid);
+      refreshShipping();
+    });
+  });
+
+  /* ---- shipping method appears once the address is complete ---- */
+  var shipShown = false;
+  function refreshShipping() {
+    var ready = ['address', 'city', 'state', 'zip'].every(function (fid) { return !RULES[fid](val(fid)); });
+    if (ready === shipShown) return;
+    shipShown = ready;
+    $('shipBox').innerHTML = ready
+      ? '<div class="ship-opt"><span>Free delivery</span><b>FREE</b></div>'
+      : '<div class="ship-empty">Enter your shipping address to view available shipping methods.</div>';
+    $('sumShip').textContent = ready ? 'FREE' : 'Enter shipping address';
+    $('sumShip').classList.toggle('muted', !ready);
+  }
+
+  /* ---- card field formatting ---- */
+  $('cardNumber').addEventListener('input', function () {
+    var n = digits(this.value).slice(0, 19);
+    var amex = /^3[47]/.test(n);
+    this.value = amex
+      ? [n.slice(0, 4), n.slice(4, 10), n.slice(10, 15)].filter(Boolean).join(' ')
+      : (n.match(/.{1,4}/g) || []).join(' ');
+  });
+  $('cardExp').addEventListener('input', function (e) {
+    var n = digits(this.value).slice(0, 4);
+    if (n.length === 1 && +n > 1) n = '0' + n;
+    var deleting = e.inputType && e.inputType.indexOf('delete') === 0;
+    this.value = n.length > 2 ? n.slice(0, 2) + ' / ' + n.slice(2) : (n.length === 2 && !deleting ? n + ' / ' : n);
+  });
+  $('cardCvv').addEventListener('input', function () { this.value = digits(this.value).slice(0, 4); });
+
+  /* ---- payment method + billing address ---- */
+  all('input[name="pm"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      var card = method() === 'card';
+      $('pm-card').hidden = !card;
+      $('pm-paypal').hidden = card;
+      $('submit').textContent = card ? 'Pay now' : 'Pay with PayPal';
+    });
+  });
+  $('sameBilling').addEventListener('change', function () { $('billing').hidden = this.checked; });
+
+  /* ---- express buttons: not connected in the preview ---- */
+  all('[data-express]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      $('expressNote').textContent = b.dataset.express + ' isn’t connected in this preview. Use the form below.';
+    });
+  });
+
+  /* ---- discount code: there are no codes yet ---- */
+  $('discount').addEventListener('input', function () {
+    $('discApply').classList.toggle('on', !!this.value.trim());
+    $('f-discount').classList.remove('bad');
+    $('discount-err').textContent = '';
+  });
+  $('discForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!val('discount')) return;
+    $('f-discount').classList.add('bad');
+    $('discount-err').textContent = 'Enter a valid discount code';
+  });
+
+  /* ---- policies ---- */
+  all('[data-policy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var p = POLICIES[b.dataset.policy];
+      $('policyTitle').textContent = p[0];
+      $('policyBody').textContent = p[1];
+      $('policy').showModal();
+    });
+  });
+  $('policyClose').addEventListener('click', function () { $('policy').close(); });
+
+  /* ---- submit: validate, then show the preview confirmation ---- */
+  function addressText(p) {
+    var g = function (k) { return val(p ? p + k.charAt(0).toUpperCase() + k.slice(1) : k); };
+    return [g('first') + ' ' + g('last'), g('address'), g('apt'), g('city') + ', ' + g('state') + ' ' + g('zip'), 'United States']
+      .filter(function (s) { return s.trim(); }).join('\n');
+  }
+
+  $('checkout').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var bad = active().filter(function (fid) { return check(fid); });
+    if (bad.length) {
+      $('formErr').textContent = 'Check the highlighted fields to continue.';
+      $(bad[0]).focus();
+      $('f-' + bad[0]).scrollIntoView({ block: 'center' });
+      return;
+    }
+    $('formErr').textContent = '';
+
+    var card = method() === 'card';
+    $('doneTitle').textContent = 'Thank you, ' + val('first') + '!';
+    $('dContact').textContent = val('email');
+    $('dPay').textContent = card ? 'Card ending in ' + digits(val('cardNumber')).slice(-4) + ' · not charged' : 'PayPal · not connected';
+    $('dShip').textContent = addressText('');
+    $('dBill').textContent = billingDiffers() ? addressText('b') : addressText('');
+
+    /* nothing is sent or stored; wipe the card fields once the summary is drawn */
+    CARD.forEach(function (fid) { $(fid).value = ''; });
+    $('checkout').hidden = true;
+    $('checkout').style.display = 'none';
+    $('done').hidden = false;
+    window.scrollTo(0, 0);
+    $('doneTitle').focus();
+  });
+})();
+</script>
+</body>
+</html>

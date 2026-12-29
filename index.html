@@ -478,8 +478,7 @@ a.reel:hover img.poster { transform: scale(1.04); }
     <legend class="sr">Finish</legend>
     <div class="bb-row" id="swatches"></div>
   </fieldset>
-  <a class="bb-buy" id="buy" target="_blank" rel="noopener"
-     href="https://www.1stoplighting.com/p/skyfan-and-turbo-heater-24in-led-fandelier-plug-and-play-by-skyx-2250?sku=2600_2250-MB">
+  <a class="bb-buy" id="buy" href="checkout.html?finish=MB">
     <b>Buy now</b>
     <span><span class="nm"><span data-finish-name>Matte Black</span> · </span><span data-price>$429.99</span><span class="fd"> · Free delivery</span></span>
   </a>
@@ -488,7 +487,7 @@ a.reel:hover img.poster { transform: scale(1.04); }
 <script>
 (function () {
   var IMG = 'https://imgprd.1stoplighting.com/images/skyx/';
-  var BUY = 'https://www.1stoplighting.com/p/skyfan-and-turbo-heater-24in-led-fandelier-plug-and-play-by-skyx-2250?sku=2600_2250-';
+  var BUY = 'checkout.html?finish=';
   var FINISHES = [
     { id: 'MB', hero: 'img/hero-mb.jpg?v=2', name: 'Matte Black',      main: 'bk', media: 'mb', price: 429.99, c: '#1d1d20' },
     { id: 'MW', hero: 'img/hero-mw.jpg?v=2', name: 'Matte White',      main: 'mw', media: 'mw', price: 429.99, c: '#f6f6f3' },
@@ -584,7 +583,9 @@ a.reel:hover img.poster { transform: scale(1.04); }
 
   document.getElementById('heroImg').dataset.src = FINISHES[0].hero;
   document.getElementById('barImg').dataset.src = mainSrc(FINISHES[0]);
-  setFinish('MB', true);
+  /* coming back from checkout keeps the finish that was picked */
+  var picked = (new URLSearchParams(location.search).get('finish') || '').toUpperCase();
+  setFinish(FINISHES.some(function (x) { return x.id === picked; }) ? picked : 'MB', true);
 
   /* warm the cache so finish changes feel instant */
   window.addEventListener('load', function () {
